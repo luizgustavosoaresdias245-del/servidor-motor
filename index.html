@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Xbox Player</title>
+<style>
+:root{--c:#ffaa28}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0e121c;color:#fff;font:14px/1.45 sans-serif}
+.app{max-width:560px;margin:auto;padding:12px 12px 24px}
+header{display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;background:linear-gradient(120deg,#1b2334,#33205c)}
+header svg{width:56px;height:56px;border-radius:14px;flex:none;box-shadow:0 0 14px var(--c)}
+h1{margin:0;font-size:22px;color:var(--c);letter-spacing:1px}
+.sub{color:#aab3cc;font-size:12px}
+nav{display:flex;gap:6px;padding:8px 0;position:sticky;top:0;z-index:2;background:#0e121c}
+button,.botao{border:0;border-radius:10px;padding:12px;background:#1b2334;color:#fff;font:inherit;text-decoration:none;text-align:center;cursor:pointer}
+nav button{flex:1;padding:9px 4px}
+button.forte,.botao.forte{background:var(--c);color:#10131c;font-weight:700}
+.botao{display:block;margin-top:8px}
+section{display:none}
+section.on{display:block}
+h2{margin:8px 0;font-size:15px;color:var(--c)}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.quatro{grid-template-columns:repeat(4,1fr)}
+.cartao{display:flex;flex-direction:column;gap:4px;padding:10px;border:1px solid #2b3450;border-radius:12px;background:#1b2334}
+.chefe{grid-column:1/-1;border-color:#ff5a7a;background:linear-gradient(120deg,#3a1830,#1b2334)}
+.titulo{display:flex;justify-content:space-between;gap:6px;font-weight:700}
+.titulo span:last-child{color:var(--c);white-space:nowrap}
+.centro{align-items:center;text-align:center;padding:10px 4px;font-size:12px}
+.bola{width:40px;height:40px;border-radius:50%;border:2px solid #fff6}
+.rodape{margin-top:18px;text-align:center;color:#8a93ad;font-size:11px}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<svg viewBox="0 0 108 108" aria-hidden="true"><path fill="#0E121C" d="M0,0h108v108h-108z"/><path fill="#FFAA28" d="M32,26L86,54L32,82z"/><path fill="#8CE678" d="M16,26h8v56h-8z"/></svg>
+<div><h1>XBOX PLAYER</h1><div class="sub">Player não oficial de Xbox Cloud Gaming para Android</div></div>
+</header>
+<nav>
+<button class="forte" data-t="inicio">Início</button>
+<button data-t="missoes">Missões</button>
+<button data-t="visuais">Visuais</button>
+<button data-t="suporte">Suporte</button>
+</nav>
+
+<section id="inicio" class="on">
+<h2>O menu do app</h2>
+<div class="cartao"><b>Meus jogos</b><span class="sub">Seu catálogo, com favoritos.</span></div>
+<div class="cartao" style="margin-top:8px"><b>Sortear um jogo</b><span class="sub">O app escolhe o que jogar.</span></div>
+<div class="cartao" style="margin-top:8px"><b>XP Benefits Pass</b><span class="sub">Missões, níveis e visuais. Grátis.</span></div>
+<div class="cartao" style="margin-top:8px"><b>Histórico</b><span class="sub">Suas sessões e o tempo jogado.</span></div>
+<div class="cartao" style="margin-top:8px"><b>Configurações</b><span class="sub">Controle na tela, microfone e mais.</span></div>
+</section>
+
+<section id="missoes"><h2>Missões de hoje</h2><div class="grade" id="diarias"></div>
+<h2>Chefes da semana</h2><div class="grade" id="chefes"></div></section>
+
+<section id="visuais"><h2>Visual do controle na tela</h2><div class="grade quatro" id="peles"></div></section>
+
+<section id="suporte"><h2>Suporte</h2>
+<div class="cartao">Conte o que aconteceu. Nunca envie sua senha ou códigos de verificação.</div>
+<a class="botao forte" href="mailto:suporte.xboxplayer@proton.me?subject=Suporte%20Xbox%20Player">Escrever para o suporte</a>
+<div class="sub" style="text-align:center;margin-top:6px">suporte.xboxplayer@proton.me</div>
+</section>
+
+<div class="rodape">Grátis. Não é o Game Pass. Projeto independente, sem vínculo com a Microsoft. Xbox é marca da Microsoft.</div>
+</div>
+<script>
+// Para mostrar o botão de baixar, cole aqui o endereço do app no Uptodown.
+const DOWNLOAD='';
+const el=(tag,cls,texto,pai)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(texto)e.textContent=texto;if(pai)pai.appendChild(e);return e};
+if(DOWNLOAD){const a=el('a','botao forte','Baixar o app');a.href=DOWNLOAD;document.querySelector('header').after(a)}
+function cartao(pai,nome,texto,xp,cls){const c=el('div','cartao '+(cls||''),'',pai),t=el('div','titulo','',c);el('span','',nome,t);el('span','','+'+xp+' XP',t);el('div','sub',texto,c)}
+const diarias=[['Partida do dia','Termine 1 sessão de 5 min ou mais',30],['Quinze minutos','Some 15 minutos de jogo',30],['Meia horinha','Some 30 minutos de jogo',40],['Dupla do dia','Jogue 2 jogos diferentes',40]];
+diarias.forEach(([n,t,x])=>cartao(document.getElementById('diarias'),n,t,x));
+[['👹 Chefe: Trio','Jogue 3 jogos diferentes',220],['🐲 Chefe: Três dias','Jogue em 3 dias diferentes',220],['🤖 Chefe: Colosso','Some 90 minutos de jogo',240]].forEach(([n,t,x])=>cartao(document.getElementById('chefes'),n,t,x,'chefe'));
+[['Clássico','#ffaa28',1],['Neon','#00ffff',2],['Fogo','#ff7733',3],['Gelo','#bbeeff',4],['Ouro','#ffdd44',5],['Galáxia','#a96cff',6],['Esmeralda','#33e08a',8],['Arco-íris','conic-gradient(red,orange,yellow,lime,cyan,blue,magenta,red)',10]].forEach(([n,cor,nivel])=>{const c=el('div','cartao centro','',document.getElementById('peles'));el('div','bola','',c).style.background=cor;el('b','',n,c);el('div','sub','Nível '+nivel,c)});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('forte',x===b));
+document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===b.dataset.t))});
+</script>
+</body>
+</html>
