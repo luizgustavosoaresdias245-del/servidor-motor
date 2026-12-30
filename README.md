@@ -2,45 +2,58 @@
 
 Motor de perfis de compatibilidade e configuração de renderização para o Xbox Player (XP).
 
-> Este projeto configura perfis de apresentação e capacidades. Não emula sistemas operacionais completos, não altera o hardware do dispositivo e não controla a infraestrutura do Xbox Cloud Gaming.
+> O servidor oferece presets de compatibilidade e parâmetros para o cliente. Ele não emula sistemas operacionais completos, não altera o hardware e não controla a infraestrutura do Xbox Cloud Gaming.
 
-## Objetivos
+## Recursos
 
-- Catálogo extensível de perfis para celulares, tablets, computadores, TVs, handhelds e consoles.
-- Seleção manual ou automática de perfil.
-- Configuração validada de resolução, proporção, escala, taxa de quadros-alvo e qualidade adaptativa.
-- API HTTP simples para clientes XP.
-- Detecção conservadora de capacidades do cliente.
-- Base segura para futuras integrações oficiais.
+- 22 perfis de dispositivos e formatos de tela.
+- Perfis para Android, iOS/iPadOS, Windows, macOS, Linux, ChromeOS, SteamOS, webOS, Tizen, Android TV, Google TV, Fire OS e Xbox.
+- Seleção manual e sugestão automática por classe de dispositivo.
+- Resolução, escala, qualidade, FPS-alvo e modo adaptativo validados.
+- API HTTP sem dependências de runtime.
+- Testes automatizados com o test runner nativo do Node.js.
 
-## Segurança
+## Segurança e limites
 
-- Não solicitar, receber ou armazenar senhas Microsoft, cookies ou tokens de sessão do Xbox.
-- A autenticação Microsoft não está implementada nesta versão. Uma futura integração deverá usar OAuth oficial, escopos mínimos, validação de state e armazenamento seguro de tokens.
-- Os perfis são configurações de compatibilidade, não mecanismos para falsificar identidade de dispositivos nem contornar restrições de serviços.
-- Não há promessa de duplicar FPS ou desempenho. Resultados dependem do dispositivo, rede, navegador e serviço de streaming.
+- Não envie senhas Microsoft, cookies ou tokens de sessão para esta API.
+- Login Microsoft não está implementado. Uma integração futura deverá usar OAuth oficial, validar state e usar somente APIs/escopos oficialmente suportados.
+- Perfis são configurações de compatibilidade, não falsificação de identidade nem emulação completa de sistemas.
+- FPS-alvo e bitrate são dicas de configuração. O servidor não consegue garantir 2x FPS ou aumentar a capacidade do serviço de streaming.
 
-## Requisitos
+## Requisitos e execução
 
 - Node.js 20 ou superior
 - npm
 
-## Executar
-
 ```bash
 npm install
+npm test
 npm start
 ```
 
-Por padrão, a API inicia em `http://localhost:3000`.
+Por padrão, a API escuta em `http://127.0.0.1:3000`. Configure `HOST` e `PORT` por variáveis de ambiente se necessário.
 
-## Endpoints
+## API
 
 - `GET /health` estado do servidor.
 - `GET /api/devices` catálogo de perfis.
 - `GET /api/devices/:id` detalhes de um perfil.
-- `POST /api/profiles/select` selecionar um perfil.
-- `POST /api/render-config/resolve` validar e resolver uma configuração de renderização.
+- `POST /api/profiles/select` selecionar por `profileId`.
+- `POST /api/profiles/auto` sugerir perfil com base em `deviceClass`, `screenWidth`, `screenHeight` e `touch`.
+- `POST /api/render-config/resolve` validar e resolver uma configuração. Aceita opcionalmente `profileId`.
+- `GET /api/microsoft/status` informa que a autenticação Microsoft ainda não está habilitada.
+
+### Exemplo
+
+```bash
+curl http://127.0.0.1:3000/api/devices
+curl -X POST http://127.0.0.1:3000/api/profiles/select \
+  -H "content-type: application/json" \
+  -d '{"profileId":"steam-deck"}'
+curl -X POST http://127.0.0.1:3000/api/render-config/resolve \
+  -H "content-type: application/json" \
+  -d '{"profileId":"android-phone","width":1920,"height":1080,"quality":"balanced","targetFps":60}'
+```
 
 ## Estrutura
 
@@ -51,13 +64,7 @@ src/
   engine/
   security/
 profiles/
-  phones.json
-  tablets.json
-  computers.json
-  televisions.json
-  handhelds.json
-  consoles.json
-  ultrawide.json
+  catalog.json
 tests/
 ```
 
