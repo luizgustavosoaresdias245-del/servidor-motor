@@ -15,6 +15,14 @@ export function handleAutomaticSelection(body) {
   const capabilities = normalizeCapabilities(body ?? {});
   const result = selectProfile({ deviceClass: capabilities.deviceClass });
   return result
-    ? { status: 200, body: { ...result, capabilities } }
-    : { status: 404, body: { error: "No recommended profile for this device class." } };
+    ? {
+        status: 200,
+        body: {
+          ...result,
+          capabilities,
+          mode: "auto",
+          nextStep: "Apply the returned profile and render configuration in XP after the Xbox WebView login is confirmed by the client."
+        }
+      }
+    : { status: 404, body: { error: "No compatible profile is available for this device class." } };
 }
