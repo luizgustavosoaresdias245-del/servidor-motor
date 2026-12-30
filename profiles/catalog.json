@@ -7,7 +7,7 @@
     {"id":"android-tablet","name":"Android Tablet","platform":"Android","deviceClass":"tablet","recommended":true,"limits":{"maxWidth":2560,"maxHeight":1600},"features":["touch","wide-layout"]},
     {"id":"ipad","name":"iPad","platform":"iPadOS","deviceClass":"tablet","recommended":false,"limits":{"maxWidth":2732,"maxHeight":2048},"features":["touch","wide-layout"]},
     {"id":"windows-laptop","name":"Windows Laptop","platform":"Windows","deviceClass":"laptop","recommended":true,"limits":{"maxWidth":3840,"maxHeight":2160},"features":["keyboard","pointer","resizable-window"]},
-    {"id":"windows-desktop","name":"Windows Desktop","platform":"Windows","deviceClass":"desktop","recommended":false,"limits":{"maxWidth":5120,"maxHeight":2880},"features":["keyboard","pointer","resizable-window"]},
+    {"id":"windows-desktop","name":"Windows Desktop","platform":"Windows","deviceClass":"desktop","recommended":true,"limits":{"maxWidth":5120,"maxHeight":2880},"features":["keyboard","pointer","resizable-window"]},
     {"id":"macos-desktop","name":"macOS Desktop","platform":"macOS","deviceClass":"desktop","recommended":false,"limits":{"maxWidth":5120,"maxHeight":2880},"features":["keyboard","pointer","resizable-window"]},
     {"id":"linux-desktop","name":"Linux Desktop","platform":"Linux","deviceClass":"desktop","recommended":false,"limits":{"maxWidth":5120,"maxHeight":2880},"features":["keyboard","pointer","resizable-window"]},
     {"id":"chromebook","name":"Chromebook","platform":"ChromeOS","deviceClass":"laptop","recommended":false,"limits":{"maxWidth":3840,"maxHeight":2160},"features":["keyboard","pointer","browser-first"]},
