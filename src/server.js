@@ -3,80 +3,105 @@ import { handleDevices } from "./routes/devices.js";
 import { handleProfileSelection, handleAutomaticSelection, handleHybridSelection } from "./routes/profiles.js";
 import { handleRenderConfig } from "./routes/render-config.js";
 import { handleMicrosoftAuth } from "./routes/microsoft-auth.js";
+import { createRateLimiter } from "./security/rate-limit.js";
 
 const PORT = Number(process.env.PORT || 3000);
-const HOST = process.env.HOST || "127.0.0.1";
-const MAX_BODY = 16 * 1024;
-const allowedOrigins = (process.env.CORS_ORIGIN || "https://www.xbox.com")
-  .split(",").map((value) => value.trim()).filter(Boolean);
+const HOST = process.env.HOST || "0.0.0.0";
+const MAX_BODY_BYTES = Number(process.env.MAX_BODY_BYTES || 16 * 1024);
+const allowedOrigins = (process.env.CORS_ORIGIN || "https://www.xbox.com").split(",").map((v) => v.trim()).filter(Boolean);
+const rateLimiter = createRateLimiter({
+  limit: Number(process.env.RATE_LIMIT_MAX || 180),
+  windowMs: Number(process.env.RATE_LIMIT_WINDOW_MS || 60_000),
+  maxClients: Number(process.env.RATE_LIMIT_MAX_CLIENTS || 10_000)
+});
 
-async function readJson(req) {
-  let raw = "";
-  for await (const chunk of req) {
-    raw += chunk;
-    if (raw.length > MAX_BODY) throw Object.assign(new Error("Request body too large."), { status: 413 });
-  }
-  if (!raw) return {};
-  try { return JSON.parse(raw); }
-  catch { throw Object.assign(new Error("Invalid JSON body."), { status: 400 }); }
-}
-
-function send(res, status, body) {
+function send(res, status, body, headers = {}) {
+  if (res.writableEnded || res.destroyed) return;
   res.writeHead(status, {
     "content-type": "application/json; charset=utf-8",
     "x-content-type-options": "nosniff",
-    "cache-control": "no-store"
+    "referrer-policy": "no-referrer",
+    "cache-control": "no-store",
+    ...headers
   });
   res.end(JSON.stringify(body));
 }
 
-const server = createServer(async (req, res) => {
-  const origin = req.headers.origin;
-  if (origin && allowedOrigins.includes(origin)) {
-    res.setHeader("access-control-allow-origin", origin);
-    res.setHeader("access-control-allow-credentials", "true");
-    res.setHeader("vary", "Origin");
-    res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
-    res.setHeader("access-control-allow-headers", "content-type");
+async function readJson(req) {
+  const declared = Number(req.headers["content-length"] || 0);
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) throw Object.assign(new Error("Request body too large."), { status: 413 });
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > MAX_BODY_BYTES) throw Object.assign(new Error("Request body too large."), { status: 413 });
+    chunks.push(chunk);
   }
-  if (req.method === "OPTIONS") {
-    if (origin && !allowedOrigins.includes(origin)) {
-      return send(res, 403, { error: "Origin is not allowed by CORS_ORIGIN." });
-    }
-    res.writeHead(204);
-    return res.end();
-  }
-  const pathname = new URL(req.url, "http://localhost").pathname;
-  try {
-    if (await handleMicrosoftAuth(req, res, pathname, allowedOrigins)) return;
+  if (!size) return {};
+  try { return JSON.parse(Buffer.concat(chunks).toString("utf8")); }
+  catch { throw Object.assign(new Error("Invalid JSON body."), { status: 400 }); }
+}
 
-    if (req.method === "GET" && pathname === "/health") {
-      return send(res, 200, { ok: true, service: "servidor-motor", version: "0.2.0" });
+function applyCors(req, res) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  if (!allowedOrigins.includes(origin)) return false;
+  res.setHeader("access-control-allow-origin", origin);
+  res.setHeader("access-control-allow-credentials", "true");
+  res.setHeader("vary", "Origin");
+  res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
+  res.setHeader("access-control-allow-headers", "content-type");
+  res.setHeader("access-control-max-age", "600");
+  return true;
+}
+
+const server = createServer(async (req, res) => {
+  res.setHeader("x-content-type-options", "nosniff");
+  res.setHeader("referrer-policy", "no-referrer");
+  res.setHeader("x-frame-options", "DENY");
+  try {
+    if (!applyCors(req, res)) return send(res, 403, { error: "Origin is not allowed by CORS_ORIGIN." });
+    const pathname = new URL(req.url || "/", "http://localhost").pathname;
+    if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
+    if (pathname.startsWith("/api/") || pathname.startsWith("/auth/")) {
+      const rate = rateLimiter.consume(req.socket.remoteAddress || "unknown");
+      if (!rate.allowed) return send(res, 429, { error: "Too many requests. Please wait before trying again." }, { "retry-after": String(Math.max(1, Math.ceil(rate.retryAfterMs / 1000))) });
     }
+    if (await handleMicrosoftAuth(req, res, pathname, allowedOrigins)) return;
+    if (req.method === "GET" && pathname === "/health") return send(res, 200, { ok: true, service: "servidor-motor", version: "0.3.0", uptimeSeconds: Math.floor(process.uptime()) });
     const deviceResult = handleDevices(req.method, pathname);
     if (deviceResult) return send(res, deviceResult.status, deviceResult.body);
-
-    if (req.method === "POST") {
+    if (req.method === "POST" && pathname.startsWith("/api/")) {
+      const type = String(req.headers["content-type"] || "").toLowerCase();
+      if (!type.includes("application/json")) return send(res, 415, { error: "Content-Type must be application/json." });
       const body = await readJson(req);
-      if (pathname === "/api/profiles/select") {
-        const result = handleProfileSelection(body);
-        return send(res, result.status, result.body);
-      }
-      if (pathname === "/api/profiles/hybrid") {\n        const result = handleHybridSelection(body);\n        return send(res, result.status, result.body);\n      }\n      if (pathname === "/api/profiles/auto") {
-        const result = handleAutomaticSelection(body);
-        return send(res, result.status, result.body);
-      }
-      if (pathname === "/api/render-config/resolve") {
-        const result = handleRenderConfig(body);
-        return send(res, result.status, result.body);
-      }
+      if (pathname === "/api/profiles/select") { const r = handleProfileSelection(body); return send(res, r.status, r.body); }
+      if (pathname === "/api/profiles/hybrid") { const r = handleHybridSelection(body); return send(res, r.status, r.body); }
+      if (pathname === "/api/profiles/auto") { const r = handleAutomaticSelection(body); return send(res, r.status, r.body); }
+      if (pathname === "/api/render-config/resolve") { const r = handleRenderConfig(body); return send(res, r.status, r.body); }
     }
     return send(res, 404, { error: "Route not found." });
   } catch (error) {
-    return send(res, error.status || 500, { error: error.message || "Internal server error." });
+    if (res.writableEnded || res.destroyed) return;
+    const status = Number.isInteger(error?.status) ? error.status : 500;
+    if (status >= 500) { console.error("Request failed:", error?.name || "Error"); return send(res, 500, { error: "Internal server error." }); }
+    return send(res, status, { error: error.message || "Request failed." });
   }
 });
 
-server.listen(PORT, HOST, () => {
-  console.log(`Servidor Motor listening on http://${HOST}:${PORT}`);
-});
+server.requestTimeout = Number(process.env.REQUEST_TIMEOUT_MS || 30_000);
+server.headersTimeout = Number(process.env.HEADERS_TIMEOUT_MS || 15_000);
+server.keepAliveTimeout = Number(process.env.KEEP_ALIVE_TIMEOUT_MS || 5_000);
+server.maxRequestsPerSocket = Number(process.env.MAX_REQUESTS_PER_SOCKET || 1_000);
+server.maxConnections = Number(process.env.MAX_CONNECTIONS || 1_000);
+server.on("clientError", (_error, socket) => { if (socket.writable) socket.end("HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n"); });
+server.listen(PORT, HOST, () => console.log("Servidor Motor listening on http://" + HOST + ":" + PORT));
+
+function shutdown(signal) {
+  console.log(signal + ": shutting down Server Motor");
+  server.close((error) => { if (error) { console.error("Graceful shutdown failed:", error.message); process.exitCode = 1; } });
+  server.closeIdleConnections?.();
+  setTimeout(() => server.closeAllConnections?.(), 10_000).unref();
+}
+process.once("SIGTERM", () => shutdown("SIGTERM"));
+process.once("SIGINT", () => shutdown("SIGINT"));
