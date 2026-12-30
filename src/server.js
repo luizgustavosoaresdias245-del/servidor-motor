@@ -3,6 +3,7 @@ import { handleDevices } from "./routes/devices.js";
 import { handleProfileSelection, handleAutomaticSelection, handleHybridSelection } from "./routes/profiles.js";
 import { handleRenderConfig } from "./routes/render-config.js";
 import { handleMicrosoftAuth } from "./routes/microsoft-auth.js";
+import { handleTestUpload } from "./routes/test-upload.js";
 import { createRateLimiter } from "./security/rate-limit.js";
 import { createRedisRateLimiter } from "./security/redis-rate-limit.js";
 
@@ -69,6 +70,7 @@ const server = createServer(async (req, res) => {
     if (!applyCors(req, res)) return send(res, 403, { error: "Origin is not allowed by CORS_ORIGIN." });
     const pathname = new URL(req.url || "/", "http://localhost").pathname;
     if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
+    if (pathname === "/api/test-upload") return await handleTestUpload(req, res);
     if (pathname.startsWith("/api/") || pathname.startsWith("/auth/")) {
       let rate;
       try { rate = await rateLimiter.consume(req.socket.remoteAddress || "unknown"); }
