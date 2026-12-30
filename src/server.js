@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import { handleDevices } from "./routes/devices.js";
 import { handleProfileSelection, handleAutomaticSelection } from "./routes/profiles.js";
 import { handleRenderConfig } from "./routes/render-config.js";
-import { microsoftAuthStatus } from "./routes/microsoft-auth.js";
+import { handleMicrosoftAuth } from "./routes/microsoft-auth.js";
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "127.0.0.1";
@@ -34,6 +34,7 @@ const server = createServer(async (req, res) => {
   const origin = req.headers.origin;
   if (origin && allowedOrigins.includes(origin)) {
     res.setHeader("access-control-allow-origin", origin);
+    res.setHeader("access-control-allow-credentials", "true");
     res.setHeader("vary", "Origin");
     res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
     res.setHeader("access-control-allow-headers", "content-type");
@@ -47,16 +48,14 @@ const server = createServer(async (req, res) => {
   }
   const pathname = new URL(req.url, "http://localhost").pathname;
   try {
+    if (await handleMicrosoftAuth(req, res, pathname, allowedOrigins)) return;
+
     if (req.method === "GET" && pathname === "/health") {
-      return send(res, 200, { ok: true, service: "servidor-motor", version: "0.1.0" });
+      return send(res, 200, { ok: true, service: "servidor-motor", version: "0.2.0" });
     }
     const deviceResult = handleDevices(req.method, pathname);
     if (deviceResult) return send(res, deviceResult.status, deviceResult.body);
 
-    if (req.method === "GET" && pathname === "/api/microsoft/status") {
-      const result = microsoftAuthStatus();
-      return send(res, result.status, result.body);
-    }
     if (req.method === "POST") {
       const body = await readJson(req);
       if (pathname === "/api/profiles/select") {
