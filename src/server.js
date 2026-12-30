@@ -7,6 +7,8 @@ import { microsoftAuthStatus } from "./routes/microsoft-auth.js";
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "127.0.0.1";
 const MAX_BODY = 16 * 1024;
+const allowedOrigins = (process.env.CORS_ORIGIN || "https://www.xbox.com")
+  .split(",").map((value) => value.trim()).filter(Boolean);
 
 async function readJson(req) {
   let raw = "";
@@ -29,6 +31,20 @@ function send(res, status, body) {
 }
 
 const server = createServer(async (req, res) => {
+  const origin = req.headers.origin;
+  if (origin && allowedOrigins.includes(origin)) {
+    res.setHeader("access-control-allow-origin", origin);
+    res.setHeader("vary", "Origin");
+    res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
+    res.setHeader("access-control-allow-headers", "content-type");
+  }
+  if (req.method === "OPTIONS") {
+    if (origin && !allowedOrigins.includes(origin)) {
+      return send(res, 403, { error: "Origin is not allowed by CORS_ORIGIN." });
+    }
+    res.writeHead(204);
+    return res.end();
+  }
   const pathname = new URL(req.url, "http://localhost").pathname;
   try {
     if (req.method === "GET" && pathname === "/health") {
