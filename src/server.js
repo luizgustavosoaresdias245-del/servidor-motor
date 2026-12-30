@@ -4,16 +4,22 @@ import { handleProfileSelection, handleAutomaticSelection, handleHybridSelection
 import { handleRenderConfig } from "./routes/render-config.js";
 import { handleMicrosoftAuth } from "./routes/microsoft-auth.js";
 import { createRateLimiter } from "./security/rate-limit.js";
+import { createRedisRateLimiter } from "./security/redis-rate-limit.js";
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "0.0.0.0";
 const MAX_BODY_BYTES = Number(process.env.MAX_BODY_BYTES || 16 * 1024);
 const allowedOrigins = (process.env.CORS_ORIGIN || "https://www.xbox.com").split(",").map((v) => v.trim()).filter(Boolean);
-const rateLimiter = createRateLimiter({
+const localRateLimiter = createRateLimiter({
   limit: Number(process.env.RATE_LIMIT_MAX || 180),
   windowMs: Number(process.env.RATE_LIMIT_WINDOW_MS || 60_000),
   maxClients: Number(process.env.RATE_LIMIT_MAX_CLIENTS || 10_000)
 });
+const rateLimiter = process.env.REDIS_URL
+  ? await createRedisRateLimiter({ url: process.env.REDIS_URL, limit: Number(process.env.RATE_LIMIT_MAX || 180), windowMs: Number(process.env.RATE_LIMIT_WINDOW_MS || 60_000) })
+  : process.env.NODE_ENV === "production"
+    ? (() => { throw new Error("REDIS_URL is required in production for shared rate limiting."); })()
+    : localRateLimiter;
 
 function send(res, status, body, headers = {}) {
   if (res.writableEnded || res.destroyed) return;
@@ -64,11 +70,12 @@ const server = createServer(async (req, res) => {
     const pathname = new URL(req.url || "/", "http://localhost").pathname;
     if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
     if (pathname.startsWith("/api/") || pathname.startsWith("/auth/")) {
-      const rate = rateLimiter.consume(req.socket.remoteAddress || "unknown");
+      const rate = await rateLimiter.consume(req.socket.remoteAddress || "unknown");
       if (!rate.allowed) return send(res, 429, { error: "Too many requests. Please wait before trying again." }, { "retry-after": String(Math.max(1, Math.ceil(rate.retryAfterMs / 1000))) });
     }
     if (await handleMicrosoftAuth(req, res, pathname, allowedOrigins)) return;
-    if (req.method === "GET" && pathname === "/health") return send(res, 200, { ok: true, service: "servidor-motor", version: "0.3.0", uptimeSeconds: Math.floor(process.uptime()) });
+    if (req.method === "GET" && pathname === "/health") return send(res, 200, { ok: true, service: "servidor-motor", version: "0.4.0", uptimeSeconds: Math.floor(process.uptime()) });
+    if (req.method === "GET" && pathname === "/ready") return send(res, 200, { ready: true, rateLimit: process.env.REDIS_URL ? "redis-shared" : "local-development" });
     const deviceResult = handleDevices(req.method, pathname);
     if (deviceResult) return send(res, deviceResult.status, deviceResult.body);
     if (req.method === "POST" && pathname.startsWith("/api/")) {
