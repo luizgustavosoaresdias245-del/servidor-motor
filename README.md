@@ -61,7 +61,7 @@ For local development, copy `.env.example` to `.env`, use a localhost callback U
 - `GET /api/devices`
 - `GET /api/devices/:id`
 - `POST /api/profiles/select`
-- `POST /api/profiles/auto` selects a random compatibility profile from the detected device class. This is the default XP mode; send the device class and screen capabilities, then apply the returned profile in the client.
+- `POST /api/profiles/auto` selects a random compatibility profile from the detected device class.\n- `POST /api/profiles/hybrid` recommends a compatible profile and returns compatible alternatives. Send `profileId` to confirm a user-selected alternative; profiles from other device classes are rejected.
 
 - `POST /api/render-config/resolve`
 
