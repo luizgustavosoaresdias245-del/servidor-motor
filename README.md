@@ -65,6 +65,10 @@ For local development, copy `.env.example` to `.env`, use a localhost callback U
 
 - `POST /api/render-config/resolve`
 
+## Xbox Player Android client
+
+See [docs/ANDROID-INTEGRATION.md](docs/ANDROID-INTEGRATION.md) for the client architecture, safe WebView boundary, API request example, and the remaining Android rebuild work. The current repository does not contain the original Android source or a modified APK.
+
 ## Run
 
 Node.js 20+ is required.
