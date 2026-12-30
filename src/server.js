@@ -70,12 +70,17 @@ const server = createServer(async (req, res) => {
     const pathname = new URL(req.url || "/", "http://localhost").pathname;
     if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
     if (pathname.startsWith("/api/") || pathname.startsWith("/auth/")) {
-      const rate = await rateLimiter.consume(req.socket.remoteAddress || "unknown");
+      let rate;
+      try { rate = await rateLimiter.consume(req.socket.remoteAddress || "unknown"); }
+      catch (error) { console.error("Rate limiter unavailable:", error?.name || "Error"); return send(res, 503, { error: "Request protection is temporarily unavailable." }, { "retry-after": "2" }); }
       if (!rate.allowed) return send(res, 429, { error: "Too many requests. Please wait before trying again." }, { "retry-after": String(Math.max(1, Math.ceil(rate.retryAfterMs / 1000))) });
     }
     if (await handleMicrosoftAuth(req, res, pathname, allowedOrigins)) return;
     if (req.method === "GET" && pathname === "/health") return send(res, 200, { ok: true, service: "servidor-motor", version: "0.4.0", uptimeSeconds: Math.floor(process.uptime()) });
-    if (req.method === "GET" && pathname === "/ready") return send(res, 200, { ready: true, rateLimit: process.env.REDIS_URL ? "redis-shared" : "local-development" });
+    if (req.method === "GET" && pathname === "/ready") {
+      const ready = !process.env.REDIS_URL || rateLimiter.isReady;
+      return send(res, ready ? 200 : 503, { ready, rateLimit: process.env.REDIS_URL ? "redis-shared" : "local-development" });
+    }
     const deviceResult = handleDevices(req.method, pathname);
     if (deviceResult) return send(res, deviceResult.status, deviceResult.body);
     if (req.method === "POST" && pathname.startsWith("/api/")) {
