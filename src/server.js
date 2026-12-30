@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { handleDevices } from "./routes/devices.js";
-import { handleProfileSelection, handleAutomaticSelection } from "./routes/profiles.js";
+import { handleProfileSelection, handleAutomaticSelection, handleHybridSelection } from "./routes/profiles.js";
 import { handleRenderConfig } from "./routes/render-config.js";
 import { handleMicrosoftAuth } from "./routes/microsoft-auth.js";
 
@@ -62,7 +62,7 @@ const server = createServer(async (req, res) => {
         const result = handleProfileSelection(body);
         return send(res, result.status, result.body);
       }
-      if (pathname === "/api/profiles/auto") {
+      if (pathname === "/api/profiles/hybrid") {\n        const result = handleHybridSelection(body);\n        return send(res, result.status, result.body);\n      }\n      if (pathname === "/api/profiles/auto") {
         const result = handleAutomaticSelection(body);
         return send(res, result.status, result.body);
       }
