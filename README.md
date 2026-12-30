@@ -31,7 +31,7 @@ npm test
 npm start
 ```
 
-Por padrão, a API escuta em `http://127.0.0.1:3000`. Configure `HOST` e `PORT` por variáveis de ambiente se necessário.
+Por padrão, a API escuta em `http://127.0.0.1:3000`. Configure `HOST=0.0.0.0` em hosts de nuvem e ajuste `PORT` conforme o provedor. O CORS permite por padrão `https://www.xbox.com`; defina `CORS_ORIGIN` com a origem exata do cliente XP, sem barra final. Várias origens podem ser separadas por vírgulas.
 
 ## API
 
