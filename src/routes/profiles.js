@@ -1,5 +1,6 @@
 import { selectProfile } from "../engine/profile-selector.js";
 import { normalizeCapabilities } from "../engine/capability-detection.js";
+import { listProfiles } from "../engine/catalog.js";
 import { validateProfileRequest } from "../security/validation.js";
 
 export function handleProfileSelection(body) {
@@ -25,4 +26,46 @@ export function handleAutomaticSelection(body) {
         }
       }
     : { status: 404, body: { error: "No compatible profile is available for this device class." } };
+}
+
+export function handleHybridSelection(body) {
+  const capabilities = normalizeCapabilities(body ?? {});
+  const compatible = listProfiles()
+    .filter((profile) => profile.deviceClass === capabilities.deviceClass)
+    .sort((a, b) => Number(Boolean(b.recommended)) - Number(Boolean(a.recommended)));
+
+  if (compatible.length === 0) {
+    return { status: 404, body: { error: "No compatible profile is available for this device class." } };
+  }
+
+  const requestedId = typeof body?.profileId === "string" ? body.profileId.trim() : "";
+  if (requestedId && requestedId.length > 80) {
+    return { status: 400, body: { error: "profileId must be at most 80 characters." } };
+  }
+  const selected = requestedId
+    ? compatible.find((profile) => profile.id === requestedId)
+    : compatible.find((profile) => profile.recommended) ?? compatible[0];
+
+  if (requestedId && !selected) {
+    return {
+      status: 400,
+      body: {
+        error: "The requested profile is not compatible with the detected device class.",
+        deviceClass: capabilities.deviceClass,
+        compatibleProfileIds: compatible.map((profile) => profile.id)
+      }
+    };
+  }
+
+  return {
+    status: 200,
+    body: {
+      mode: "hybrid",
+      capabilities,
+      selectedProfile: selected,
+      selection: requestedId ? "user-selected" : "recommended",
+      recommendedProfileId: (compatible.find((profile) => profile.recommended) ?? compatible[0]).id,
+      availableProfiles: compatible
+    }
+  };
 }
