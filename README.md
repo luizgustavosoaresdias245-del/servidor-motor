@@ -14,6 +14,23 @@ The server now contains a Microsoft OAuth 2.0 Authorization Code flow with OpenI
 - `POST /auth/microsoft/logout` ends the local session.
 - `GET /api/microsoft/status` reports whether server-side OAuth configuration is present.
 
+### Xbox Player launch flow
+
+The Xbox account login remains inside the official Xbox/Microsoft WebView in the Android app. The Server Motor does not receive Xbox passwords, cookies, or Microsoft tokens for this flow. After the XP client has independently confirmed that the WebView is signed in, it can call `POST /api/profiles/auto` with device capabilities. The server randomly selects one profile from that device class and returns it for the client to apply before continuing to the Xbox Cloud Gaming experience. The API response is a profile recommendation, not proof that the Xbox login succeeded; the client owns that check.
+
+Example request:
+
+```json
+{
+  "deviceClass": "phone",
+  "screenWidth": 1080,
+  "screenHeight": 2400,
+  "touch": true
+}
+```
+
+The automatic selection is random among the profiles in the supplied device class. For a repeatable choice, the client can instead call `POST /api/profiles/select` with a chosen `profileId`.
+
 The XP client must use the server's HTTPS origin and include browser credentials when making session requests (for example, `credentials: "include"`). Do not put the Microsoft client secret in the APK, WebView JavaScript, or this repository.
 
 ### Configure Microsoft Entra
@@ -44,7 +61,8 @@ For local development, copy `.env.example` to `.env`, use a localhost callback U
 - `GET /api/devices`
 - `GET /api/devices/:id`
 - `POST /api/profiles/select`
-- `POST /api/profiles/auto`
+- `POST /api/profiles/auto` selects a random compatibility profile from the detected device class. This is the default XP mode; send the device class and screen capabilities, then apply the returned profile in the client.
+
 - `POST /api/render-config/resolve`
 
 ## Run
