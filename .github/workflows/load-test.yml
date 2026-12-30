@@ -1,0 +1,56 @@
+name: Bounded Motor Load Test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "scripts/load-test.mjs"
+      - ".github/workflows/load-test.yml"
+      - "package.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  load-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Start local Motor instance
+        env:
+          NODE_ENV: test
+          PORT: "3000"
+          RATE_LIMIT_MAX: "100000"
+          RATE_LIMIT_MAX_CLIENTS: "1000"
+        run: |
+          npm start > /tmp/servidor-motor.log 2>&1 &
+          echo $! > /tmp/servidor-motor.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3000/health; then
+              echo
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/servidor-motor.log
+          exit 1
+      - name: Simulate 50 virtual players for 20 seconds
+        env:
+          LOAD_TEST_URL: http://127.0.0.1:3000
+          VIRTUAL_USERS: "50"
+          DURATION_MS: "20000"
+          USER_PAUSE_MS: "500"
+        run: node scripts/load-test.mjs
+      - name: Print server log
+        if: always()
+        run: cat /tmp/servidor-motor.log || true
