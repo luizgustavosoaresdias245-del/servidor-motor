@@ -6,77 +6,44 @@ Backend for Xbox Player (XP): compatibility profiles, rendering configuration, a
 
 ## Microsoft sign-in
 
-The server now contains a Microsoft OAuth 2.0 Authorization Code flow with OpenID Connect and PKCE (S256), using Microsoft's MSAL Node library.
+The server contains a Microsoft OAuth 2.0 Authorization Code flow with OpenID Connect and PKCE (S256), using Microsoft MSAL Node.
+- GET /auth/microsoft starts sign-in and redirects to Microsoft official login.
+- GET /auth/microsoft/callback validates one-time state and redeems the code with PKCE.
+- GET /api/microsoft/me returns basic identity claims for the current session.
+- POST /auth/microsoft/logout ends the local session.
+- GET /api/microsoft/status reports whether server-side OAuth configuration is present.
 
-- `GET /auth/microsoft` starts sign-in and redirects to Microsoft's official login.
-- `GET /auth/microsoft/callback` validates the one-time state, redeems the authorization code with its PKCE verifier, and creates a local session.
-- `GET /api/microsoft/me` returns basic identity claims for the current session.
-- `POST /auth/microsoft/logout` ends the local session.
-- `GET /api/microsoft/status` reports whether server-side OAuth configuration is present.
+## Xbox Player flow
 
-### Xbox Player launch flow
+Xbox account login remains inside the official Xbox/Microsoft WebView in the Android app. The Server Motor does not receive Xbox passwords, cookies, or Microsoft tokens for this flow. After the XP client independently confirms that the WebView is signed in, it can call POST /api/profiles/hybrid with device capabilities. The server recommends a compatible profile and returns alternatives. The client can send profileId to select an alternative.
 
-The Xbox account login remains inside the official Xbox/Microsoft WebView in the Android app. The Server Motor does not receive Xbox passwords, cookies, or Microsoft tokens for this flow. After the XP client has independently confirmed that the WebView is signed in, it can call `POST /api/profiles/auto` with device capabilities. The server randomly selects one profile from that device class and returns it for the client to apply before continuing to the Xbox Cloud Gaming experience. The API response is a profile recommendation, not proof that the Xbox login succeeded; the client owns that check.
+The API response is a profile recommendation, not proof that Xbox login succeeded. The server does not bypass account, subscription, game, or regional availability.
 
-Example request:
+Use the server HTTPS origin. Never put the Microsoft client secret in the APK, WebView JavaScript, or repository.
 
-```json
-{
-  "deviceClass": "phone",
-  "screenWidth": 1080,
-  "screenHeight": 2400,
-  "touch": true
-}
-```
+## Capacity and resilience
 
-The automatic selection is random among the profiles in the supplied device class. For a repeatable choice, the client can instead call `POST /api/profiles/select` with a chosen `profileId`.
+The HTTP server includes bounded request bodies, per-IP rate limiting for API/auth routes, request/header timeouts, connection limits, basic security headers, safer error responses, and graceful shutdown. See [docs/SCALABILITY.md](docs/SCALABILITY.md) for configuration and deployment guidance.
 
-The XP client must use the server's HTTPS origin and include browser credentials when making session requests (for example, `credentials: "include"`). Do not put the Microsoft client secret in the APK, WebView JavaScript, or this repository.
+These are single-process protections, not unlimited capacity. The in-memory rate limiter and Microsoft session store are not shared across replicas. Multi-instance production needs shared Redis-backed rate limits and sessions, HTTPS termination, health checks, monitoring, and staging load tests.
 
-### Configure Microsoft Entra
+## API routes
+- GET /health
+- GET /api/devices
+- GET /api/devices/:id
+- POST /api/profiles/select
+- POST /api/profiles/auto
+- POST /api/profiles/hybrid
+- POST /api/render-config/resolve
 
-1. Create an app registration in Microsoft Entra.
-2. Add a **Web** platform redirect URI that exactly matches `MICROSOFT_REDIRECT_URI`.
-3. Put the application client ID and client secret in the hosting provider's secret settings.
-4. Set `MICROSOFT_TENANT_ID=common` for personal Microsoft accounts plus organizational accounts, or use the tenant value appropriate to the app registration.
-5. Set a unique `SESSION_SECRET` with at least 32 characters.
-6. Deploy behind HTTPS and set `NODE_ENV=production`.
-7. Set `CORS_ORIGIN` to the exact XP web origin(s), separated by commas.
+## Android client
 
-For local development, copy `.env.example` to `.env`, use a localhost callback URI registered in Entra, and set `NODE_ENV=development`. Never commit `.env`.
-
-### Security notes and current limits
-
-- Microsoft passwords are entered only on Microsoft's own sign-in page. This server never receives or stores them.
-- OAuth state is checked; authorization codes are redeemed with PKCE S256.
-- Session cookies are HttpOnly, signed, and marked Secure in production. Cross-site production use requires HTTPS and SameSite=None.
-- Only basic identity claims are retained in the server session. Access and refresh tokens are not returned to the XP client.
-- The current session store is in-memory. It is suitable only as a starter implementation: users are signed out on server restart, and multiple server instances will not share sessions. Replace it with a production session store such as Redis before public launch.
-- Add monitoring, session revocation policy, deployment-specific CSRF review, and integration tests before production use.
-- Microsoft sign-in does not automatically grant access to Xbox Cloud Gaming or undocumented Xbox APIs. Request only documented permissions that Microsoft actually supports and the user consents to.
-
-## Other API routes
-
-- `GET /health`
-- `GET /api/devices`
-- `GET /api/devices/:id`
-- `POST /api/profiles/select`
-- `POST /api/profiles/auto` selects a random compatibility profile from the detected device class.\n- `POST /api/profiles/hybrid` recommends a compatible profile and returns compatible alternatives. Send `profileId` to confirm a user-selected alternative; profiles from other device classes are rejected.
-
-- `POST /api/render-config/resolve`
-
-## Xbox Player Android client
-
-See [docs/ANDROID-INTEGRATION.md](docs/ANDROID-INTEGRATION.md) for the client architecture, safe WebView boundary, API request example, and the remaining Android rebuild work. The current repository does not contain the original Android source or a modified APK.
+See [docs/ANDROID-INTEGRATION.md](docs/ANDROID-INTEGRATION.md). The repository does not contain the original Android source or a modified APK.
 
 ## Run
 
 Node.js 20+ is required.
 
-```bash
-npm install
-npm test
-npm start
-```
-
-The OAuth code is committed, but this repository change does not deploy the server or modify the Android APK. The XP app still needs its own browser sign-in handoff and session-aware API calls.
+    npm install
+    npm test
+    npm start
