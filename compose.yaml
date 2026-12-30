@@ -13,6 +13,8 @@ services:
       RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-180}
       RATE_LIMIT_WINDOW_MS: ${RATE_LIMIT_WINDOW_MS:-60000}
       MAX_CONNECTIONS: ${MAX_CONNECTIONS:-1000}
+      ENABLE_TEST_UPLOAD: ${ENABLE_TEST_UPLOAD:-false}
+      TEST_UPLOAD_TOKEN: ${TEST_UPLOAD_TOKEN:-}
     depends_on:
       redis:
         condition: service_healthy
