@@ -20,14 +20,14 @@ O repositório contém uma API Node.js para dispositivos, perfis, configuração
 2. Deixar o usuário entrar pela interface oficial da Microsoft dentro da WebView.
 3. Em paralelo, autenticar a conta XP pelo sistema próprio do XP, sem solicitar a senha Microsoft.
 4. Detectar capacidades locais do dispositivo (classe, resolução e suporte a toque).
-5. Enviar essas capacidades a `POST /api/profiles/auto` usando HTTPS.
+5. Enviar essas capacidades a `POST /api/profiles/hybrid` usando HTTPS.
 6. Validar a resposta e aplicar apenas as opções suportadas pelo dispositivo.
 7. Continuar usando a WebView para a experiência Xbox. Se a API estiver indisponível, usar configurações locais seguras como fallback.
 
 ## Exemplo de solicitação
 
 ```http
-POST /api/profiles/auto
+POST /api/profiles/hybrid
 Content-Type: application/json
 ```
 
@@ -40,7 +40,7 @@ Content-Type: application/json
 }
 ```
 
-A resposta contém o perfil escolhido pelo servidor. O cliente deve conferir os campos e ignorar opções desconhecidas, em vez de presumir que todo perfil é compatível com o aparelho.
+A resposta contém `selectedProfile`, `recommendedProfileId` e `availableProfiles`. Mostre as alternativas ao usuário e permita escolher uma delas. Para confirmar uma escolha, repita a chamada incluindo `profileId`. O servidor rejeita perfis de outra classe de dispositivo.
 
 ## Regras de segurança
 
