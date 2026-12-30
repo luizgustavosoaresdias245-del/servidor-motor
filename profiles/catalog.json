@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "profiles": [
+    {"id":"android-phone","name":"Android Phone","platform":"Android","deviceClass":"phone","recommended":true,"limits":{"maxWidth":2400,"maxHeight":1080},"features":["touch","responsive-controls"]},
+    {"id":"iphone","name":"iPhone","platform":"iOS","deviceClass":"phone","recommended":false,"limits":{"maxWidth":2556,"maxHeight":1179},"features":["touch","responsive-controls"]},
+    {"id":"compact-phone","name":"Compact Phone","platform":"Generic Mobile","deviceClass":"phone","recommended":false,"limits":{"maxWidth":1600,"maxHeight":900},"features":["touch","low-bandwidth-friendly"]},
+    {"id":"android-tablet","name":"Android Tablet","platform":"Android","deviceClass":"tablet","recommended":true,"limits":{"maxWidth":2560,"maxHeight":1600},"features":["touch","wide-layout"]},
+    {"id":"ipad","name":"iPad","platform":"iPadOS","deviceClass":"tablet","recommended":false,"limits":{"maxWidth":2732,"maxHeight":2048},"features":["touch","wide-layout"]},
+    {"id":"windows-laptop","name":"Windows Laptop","platform":"Windows","deviceClass":"laptop","recommended":true,"limits":{"maxWidth":3840,"maxHeight":2160},"features":["keyboard","pointer","resizable-window"]},
+    {"id":"windows-desktop","name":"Windows Desktop","platform":"Windows","deviceClass":"desktop","recommended":false,"limits":{"maxWidth":5120,"maxHeight":2880},"features":["keyboard","pointer","resizable-window"]},
+    {"id":"macos-desktop","name":"macOS Desktop","platform":"macOS","deviceClass":"desktop","recommended":false,"limits":{"maxWidth":5120,"maxHeight":2880},"features":["keyboard","pointer","resizable-window"]},
+    {"id":"linux-desktop","name":"Linux Desktop","platform":"Linux","deviceClass":"desktop","recommended":false,"limits":{"maxWidth":5120,"maxHeight":2880},"features":["keyboard","pointer","resizable-window"]},
+    {"id":"chromebook","name":"Chromebook","platform":"ChromeOS","deviceClass":"laptop","recommended":false,"limits":{"maxWidth":3840,"maxHeight":2160},"features":["keyboard","pointer","browser-first"]},
+    {"id":"steam-deck","name":"Steam Deck","platform":"SteamOS","deviceClass":"handheld","recommended":true,"limits":{"maxWidth":1920,"maxHeight":1200},"features":["gamepad","handheld-layout"]},
+    {"id":"windows-handheld","name":"Windows Handheld","platform":"Windows","deviceClass":"handheld","recommended":false,"limits":{"maxWidth":1920,"maxHeight":1200},"features":["gamepad","touch","handheld-layout"]},
+    {"id":"android-handheld","name":"Android Handheld","platform":"Android","deviceClass":"handheld","recommended":false,"limits":{"maxWidth":1920,"maxHeight":1200},"features":["gamepad","touch","handheld-layout"]},
+    {"id":"webos-tv","name":"webOS Television","platform":"webOS","deviceClass":"television","recommended":true,"limits":{"maxWidth":3840,"maxHeight":2160},"features":["remote-navigation","ten-foot-ui"]},
+    {"id":"tizen-tv","name":"Tizen Television","platform":"Tizen","deviceClass":"television","recommended":false,"limits":{"maxWidth":3840,"maxHeight":2160},"features":["remote-navigation","ten-foot-ui"]},
+    {"id":"android-tv","name":"Android TV","platform":"Android TV","deviceClass":"television","recommended":false,"limits":{"maxWidth":3840,"maxHeight":2160},"features":["remote-navigation","ten-foot-ui"]},
+    {"id":"google-tv","name":"Google TV","platform":"Google TV","deviceClass":"television","recommended":false,"limits":{"maxWidth":3840,"maxHeight":2160},"features":["remote-navigation","ten-foot-ui"]},
+    {"id":"fire-tv","name":"Fire TV","platform":"Fire OS","deviceClass":"television","recommended":false,"limits":{"maxWidth":3840,"maxHeight":2160},"features":["remote-navigation","ten-foot-ui"]},
+    {"id":"xbox-console","name":"Xbox Console Compatibility","platform":"Xbox","deviceClass":"console","recommended":true,"limits":{"maxWidth":3840,"maxHeight":2160},"features":["controller-first","ten-foot-ui"],"note":"Compatibility preset only; not an Xbox OS emulator."},
+    {"id":"generic-console","name":"Generic Console Display","platform":"Generic","deviceClass":"console","recommended":false,"limits":{"maxWidth":3840,"maxHeight":2160},"features":["controller-first","ten-foot-ui"]},
+    {"id":"ultrawide-21-9","name":"Ultrawide 21:9","platform":"Display Profile","deviceClass":"ultrawide","recommended":true,"limits":{"maxWidth":5120,"maxHeight":2160},"features":["ultrawide-layout"]},
+    {"id":"ultrawide-32-9","name":"Super Ultrawide 32:9","platform":"Display Profile","deviceClass":"ultrawide","recommended":false,"limits":{"maxWidth":7680,"maxHeight":2160},"features":["super-ultrawide-layout"]}
+  ]
+}
