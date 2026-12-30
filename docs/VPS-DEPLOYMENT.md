@@ -102,3 +102,31 @@ Os dados persistentes do Redis ficam no volume Docker redis_data. Antes de manut
 ## Limites desta preparação
 
 Os arquivos automatizam a montagem dos containers, mas não criam VPS, DNS, firewall, conta de hospedagem, backups ou monitoramento. A capacidade para 300 mil usuários não está garantida: depende da infraestrutura e de medições reais.
+
+
+## Teste temporário de upload de vídeo (20 MiB)
+
+O endpoint de teste é desativado por padrão. Para habilitá-lo temporariamente na VPS, edite o arquivo `.env` (nunca o envie ao GitHub):
+
+```bash
+openssl rand -hex 32
+```
+
+Use o valor gerado em `TEST_UPLOAD_TOKEN` e defina `ENABLE_TEST_UPLOAD=true`. Recrie o serviço:
+
+```bash
+docker compose up -d --build motor
+```
+
+O endpoint aceita somente `PUT /api/test-upload`, com `Content-Type: video/mp4`, `video/webm` ou `video/quicktime`, e cabeçalho `Authorization: Bearer SEU_TOKEN`. O limite é 20 MiB (20 × 1024 × 1024 bytes). O arquivo fica em diretório temporário privado dentro do container, não é servido publicamente e é apagado após 15 minutos. A resposta informa o ID e o tamanho recebido.
+
+Exemplo com um arquivo de teste próprio:
+
+```bash
+curl -i -X PUT "https://SEU_DOMINIO/api/test-upload" \
+  -H "Authorization: Bearer SEU_TOKEN" \
+  -H "Content-Type: video/mp4" \
+  --data-binary "@video-teste.mp4"
+```
+
+Desative imediatamente após o teste, definindo `ENABLE_TEST_UPLOAD=false` e recriando o serviço. Não envie vídeos sensíveis ou credenciais. Este endpoint mede o recebimento HTTP, não transcodifica nem reproduz o vídeo.
