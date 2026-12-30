@@ -1,0 +1,13 @@
+{
+  "name": "servidor-motor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Compatibility profiles and rendering configuration API for Xbox Player",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test"
+  }
+}
