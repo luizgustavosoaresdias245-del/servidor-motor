@@ -1,29 +1,55 @@
 # Servidor Motor
 
-Motor de perfis de compatibilidade e configuração de renderização para o Xbox Player (XP).
+Backend for Xbox Player (XP): compatibility profiles, rendering configuration, and Microsoft account sign-in.
 
-> O servidor oferece presets de compatibilidade e parâmetros para o cliente. Ele não emula sistemas operacionais completos, não altera o hardware e não controla a infraestrutura do Xbox Cloud Gaming.
+> The server supplies client-side compatibility presets. It does not emulate complete operating systems, change device hardware, control Xbox Cloud Gaming infrastructure, or guarantee higher streaming FPS.
 
-## Recursos
+## Microsoft sign-in
 
-- 22 perfis de dispositivos e formatos de tela.
-- Perfis para Android, iOS/iPadOS, Windows, macOS, Linux, ChromeOS, SteamOS, webOS, Tizen, Android TV, Google TV, Fire OS e Xbox.
-- Seleção manual e sugestão automática por classe de dispositivo.
-- Resolução, escala, qualidade, FPS-alvo e modo adaptativo validados.
-- API HTTP sem dependências de runtime.
-- Testes automatizados com o test runner nativo do Node.js.
+The server now contains a Microsoft OAuth 2.0 Authorization Code flow with OpenID Connect and PKCE (S256), using Microsoft's MSAL Node library.
 
-## Segurança e limites
+- `GET /auth/microsoft` starts sign-in and redirects to Microsoft's official login.
+- `GET /auth/microsoft/callback` validates the one-time state, redeems the authorization code with its PKCE verifier, and creates a local session.
+- `GET /api/microsoft/me` returns basic identity claims for the current session.
+- `POST /auth/microsoft/logout` ends the local session.
+- `GET /api/microsoft/status` reports whether server-side OAuth configuration is present.
 
-- Não envie senhas Microsoft, cookies ou tokens de sessão para esta API.
-- Login Microsoft não está implementado. Uma integração futura deverá usar OAuth oficial, validar state e usar somente APIs/escopos oficialmente suportados.
-- Perfis são configurações de compatibilidade, não falsificação de identidade nem emulação completa de sistemas.
-- FPS-alvo e bitrate são dicas de configuração. O servidor não consegue garantir 2x FPS ou aumentar a capacidade do serviço de streaming.
+The XP client must use the server's HTTPS origin and include browser credentials when making session requests (for example, `credentials: "include"`). Do not put the Microsoft client secret in the APK, WebView JavaScript, or this repository.
 
-## Requisitos e execução
+### Configure Microsoft Entra
 
-- Node.js 20 ou superior
-- npm
+1. Create an app registration in Microsoft Entra.
+2. Add a **Web** platform redirect URI that exactly matches `MICROSOFT_REDIRECT_URI`.
+3. Put the application client ID and client secret in the hosting provider's secret settings.
+4. Set `MICROSOFT_TENANT_ID=common` for personal Microsoft accounts plus organizational accounts, or use the tenant value appropriate to the app registration.
+5. Set a unique `SESSION_SECRET` with at least 32 characters.
+6. Deploy behind HTTPS and set `NODE_ENV=production`.
+7. Set `CORS_ORIGIN` to the exact XP web origin(s), separated by commas.
+
+For local development, copy `.env.example` to `.env`, use a localhost callback URI registered in Entra, and set `NODE_ENV=development`. Never commit `.env`.
+
+### Security notes and current limits
+
+- Microsoft passwords are entered only on Microsoft's own sign-in page. This server never receives or stores them.
+- OAuth state is checked; authorization codes are redeemed with PKCE S256.
+- Session cookies are HttpOnly, signed, and marked Secure in production. Cross-site production use requires HTTPS and SameSite=None.
+- Only basic identity claims are retained in the server session. Access and refresh tokens are not returned to the XP client.
+- The current session store is in-memory. It is suitable only as a starter implementation: users are signed out on server restart, and multiple server instances will not share sessions. Replace it with a production session store such as Redis before public launch.
+- Add monitoring, session revocation policy, deployment-specific CSRF review, and integration tests before production use.
+- Microsoft sign-in does not automatically grant access to Xbox Cloud Gaming or undocumented Xbox APIs. Request only documented permissions that Microsoft actually supports and the user consents to.
+
+## Other API routes
+
+- `GET /health`
+- `GET /api/devices`
+- `GET /api/devices/:id`
+- `POST /api/profiles/select`
+- `POST /api/profiles/auto`
+- `POST /api/render-config/resolve`
+
+## Run
+
+Node.js 20+ is required.
 
 ```bash
 npm install
@@ -31,43 +57,4 @@ npm test
 npm start
 ```
 
-Por padrão, a API escuta em `http://127.0.0.1:3000`. Configure `HOST=0.0.0.0` em hosts de nuvem e ajuste `PORT` conforme o provedor. O CORS permite por padrão `https://www.xbox.com`; defina `CORS_ORIGIN` com a origem exata do cliente XP, sem barra final. Várias origens podem ser separadas por vírgulas.
-
-## API
-
-- `GET /health` estado do servidor.
-- `GET /api/devices` catálogo de perfis.
-- `GET /api/devices/:id` detalhes de um perfil.
-- `POST /api/profiles/select` selecionar por `profileId`.
-- `POST /api/profiles/auto` sugerir perfil com base em `deviceClass`, `screenWidth`, `screenHeight` e `touch`.
-- `POST /api/render-config/resolve` validar e resolver uma configuração. Aceita opcionalmente `profileId`.
-- `GET /api/microsoft/status` informa que a autenticação Microsoft ainda não está habilitada.
-
-### Exemplo
-
-```bash
-curl http://127.0.0.1:3000/api/devices
-curl -X POST http://127.0.0.1:3000/api/profiles/select \
-  -H "content-type: application/json" \
-  -d '{"profileId":"steam-deck"}'
-curl -X POST http://127.0.0.1:3000/api/render-config/resolve \
-  -H "content-type: application/json" \
-  -d '{"profileId":"android-phone","width":1920,"height":1080,"quality":"balanced","targetFps":60}'
-```
-
-## Estrutura
-
-```text
-src/
-  server.js
-  routes/
-  engine/
-  security/
-profiles/
-  catalog.json
-tests/
-```
-
-## Licença
-
-A definir pelo mantenedor.
+The OAuth code is committed, but this repository change does not deploy the server or modify the Android APK. The XP app still needs its own browser sign-in handoff and session-aware API calls.
