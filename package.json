@@ -1,6 +1,6 @@
 {
   "name": "servidor-motor",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Compatibility profiles, render configuration, and Microsoft sign-in for Xbox Player",
   "type": "module",
